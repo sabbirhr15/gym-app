@@ -1,20 +1,19 @@
-// ============================================================
-// STUB LOGIN (skeleton). Member 1 ei ekta file replace korbe real JWT diye.
-// Export gula (authenticate, requireAdmin, requireMember) same thakbe.
+// REAL LOGIN (Member 1). Stub er jaygay eta boshe. Export gula same: authenticate, requireAdmin, requireMember
 // req.user = { _id, name, email, role }
-// ============================================================
+const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
 exports.authenticate = async (req, res, next) => {
   try {
-    const id = req.headers['x-user-id'];
-    const query = id ? User.findById(id) : User.findOne({ email: process.env.STUB_DEFAULT_EMAIL || 'ali@x.com' });
-    const user = await query.select('name email role').lean();
-    if (!user) return res.status(401).json({ message: 'Stub user paoa jay nai. "npm run seed" chalao.' });
+    const header = req.headers.authorization || '';
+    if (!header.startsWith('Bearer ')) return res.status(401).json({ message: 'Please login first' });
+    const payload = jwt.verify(header.slice(7), process.env.JWT_SECRET); // 10 min por expire hole error dey
+    const user = await User.findById(payload.id).select('name email role').lean();
+    if (!user) return res.status(401).json({ message: 'User not found' });
     req.user = user;
     next();
   } catch (e) {
-    res.status(401).json({ message: 'Invalid x-user-id' });
+    res.status(401).json({ message: 'Session expired or invalid. Please login again.' });
   }
 };
 
